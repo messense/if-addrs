@@ -1,6 +1,12 @@
 //! Interface change notifier example.
 
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "illumos")))]
+#[cfg(not(any(
+    target_os = "macos",
+    target_os = "ios",
+    target_os = "illumos",
+    target_os = "qnx",
+    target_os = "nto"
+)))]
 fn main() {
     let mut if_change_notifier = if_addrs::IfChangeNotifier::new().unwrap();
     println!("Waiting for interface changes...");
@@ -11,7 +17,13 @@ fn main() {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios", target_os = "illumos"))]
+#[cfg(any(
+    target_os = "macos",
+    target_os = "ios",
+    target_os = "illumos",
+    target_os = "qnx",
+    target_os = "nto"
+))]
 fn main() {
     panic!("Interface change API is not implemented for macOS or iOS");
 }
