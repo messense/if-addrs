@@ -444,8 +444,11 @@ impl Socket {
     }
 
     #[allow(unsafe_code)]
-    fn send(&self, buf: &[u8]) -> io::Result<()> {
-        loop {
+    fn send(&self, mut buf: &[u8]) -> io::Result<()> {
+        // Dump requests are small, but `send` may still return a short count.
+        // A partial write is not a complete netlink message, so keep going
+        // until the whole buffer is written.
+        while !buf.is_empty() {
             let res = unsafe {
                 libc::send(
                     self.fd.as_raw_fd(),
@@ -455,8 +458,14 @@ impl Socket {
                 )
             };
 
-            if res >= 0 {
-                return Ok(());
+            if res > 0 {
+                buf = &buf[res as usize..];
+                continue;
+            }
+
+            // No progress on a non-empty buffer would loop forever.
+            if res == 0 {
+                return Err(io::ErrorKind::WriteZero.into());
             }
 
             let error = io::Error::last_os_error();
@@ -464,6 +473,8 @@ impl Socket {
                 return Err(error);
             }
         }
+
+        Ok(())
     }
 
     #[allow(unsafe_code)]
